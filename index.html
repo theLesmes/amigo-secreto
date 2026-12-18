@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amigo secreto navideño</title>
+<meta name="claude:search" content="Juego de amigo secreto navideño con personajes: cada participante entra con un código personal, ve en secreto su personaje y a qué personaje le regala. Escribe tres opciones de regalo cifradas y luego ve las opciones de su amigo secreto. Página festiva en rojo y verde con personajes ilustrados, al estilo de un intercambio de regalos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdfb,#120c0d);--ink:light-dark(#22161a,#f5ecec);--soft:light-dark(#6b5459,#c9b5b8);--card:light-dark(#ffffff,#1e1416);--line:light-dark(#ecdcdc,#3a2a2d);--red:#a3132b;--pine:#0f4d34;--gold:#f2b632}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Mountains of Christmas",Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(38px,7vw,56px)}
+h2{font-size:clamp(30px,4.5vw,40px);margin-bottom:12px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 18px}
+header{background:var(--red);color:#fff;padding:36px 0 0;position:relative;overflow:hidden}
+header p{font-size:18px;max-width:60ch;margin:10px 0 0;opacity:.95}
+.tag{display:inline-block;background:var(--gold);color:#3a1a00;font-weight:800;border-radius:99px;padding:4px 14px;margin-top:14px;font-size:15px}
+.parade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:22px;align-items:end}
+.parade figure{margin:0;text-align:center;font-size:13px;font-weight:700}
+.parade svg{width:100%;max-width:120px;height:auto;display:block;margin:0 auto 4px}
+.ground{height:38px;background:#fff;border-radius:50% 50% 0 0/100% 100% 0 0;margin-top:-8px}
+:root[data-theme=dark] .ground{background:var(--bg)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ground{background:var(--bg)}}
+main{padding:10px 0 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-top:18px}
+label{font-weight:800;display:block;margin-bottom:6px}
+input,textarea{font:inherit;font-size:16px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#code{font-size:22px;letter-spacing:.12em;text-transform:uppercase;max-width:280px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+button{font:inherit;font-weight:800;min-height:46px;padding:10px 20px;border-radius:12px;border:0;background:var(--pine);color:#fff;cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.6;cursor:wait}
+.msg{margin-top:10px;font-weight:700}
+.err{color:light-dark(#a3132b,#ff8a9b)}
+.duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:18px}
+.who{border-radius:18px;padding:22px;color:#fff;display:flex;gap:16px;align-items:center}
+.who.me{background:var(--red)}.who.to{background:var(--pine)}
+.who svg{width:110px;flex:none;background:rgba(255,255,255,.12);border-radius:16px}
+.who small{display:block;font-size:15px;opacity:.9;font-weight:700}
+.who .big{font-size:clamp(32px,5vw,42px)}
+.who p{margin:6px 0 0;font-size:14px;opacity:.9}
+.opts{display:grid;gap:10px}
+ol.gifts{margin:0;padding-left:1.4em;font-size:19px;font-weight:700}
+ol.gifts li{padding:6px 0;border-bottom:1px dashed var(--line)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:14px}
+.steps div{border-top:5px solid var(--red);padding-top:10px}
+.steps div:nth-child(2){border-color:var(--pine)}.steps div:nth-child(3){border-color:var(--gold)}
+.steps b{display:block;font-size:17px}
+.hint{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+footer{background:var(--pine);color:#fff;padding:22px 0;font-size:14px}
+@media(max-width:600px){.parade figure span{display:none}.who svg{width:84px}}
+@media(prefers-reduced-motion:no-preference){.parade svg{animation:bob 3s ease-in-out infinite}.parade figure:nth-child(2n) svg{animation-delay:-1.5s}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Amigo secreto navideño</h1>
+    <p>Siete personajes y siete familiares. Nadie sabe quién es quién: cada uno ve solo su personaje y a quién le regala.</p>
+    <span class="tag">Regalo de hasta $100.000 COP</span> <span class="tag">Opciones de regalo: hasta hoy, 18 de diciembre</span>
+    <div class="parade" id="parade"></div>
+  </div>
+  <div class="ground"></div>
+</header>
+
+<main class="wrap">
+  <section class="card" id="login">
+    <h2>Entra con tu código</h2>
+    <form id="f" class="row">
+      <div style="flex:1 1 220px"><label for="code">Tu código personal (llegó a tu correo)</label>
+      <input id="code" autocomplete="one-time-code" placeholder="XXXX-XXXX" spellcheck="false"></div>
+      <button id="go" type="submit">Abrir mi sobre</button>
+    </form>
+    <div id="lmsg" class="msg" aria-live="polite"></div>
+    <p class="hint">Tu código es solo tuyo. Si alguien más lo usa, verá tu secreto.</p>
+  </section>
+
+  <section id="secret" hidden>
+    <div class="duo">
+      <div class="who me"><span id="meArt"></span><div><small>Tu personaje secreto</small><div class="big" id="meName"></div><p>No se lo digas a nadie hasta el intercambio.</p></div></div>
+      <div class="who to"><span id="toArt"></span><div><small>Eres el Santa de</small><div class="big" id="toName"></div><p>Le compras un regalo de hasta $100.000 COP.</p></div></div>
+    </div>
+
+    <div class="card">
+      <h2>Tus 3 opciones de regalo</h2>
+      <div id="mineDone" hidden><p>Tus opciones ya llegaron a tu Santa:</p><ol class="gifts" id="mineList"></ol><p class="hint">¿Quieres cambiarlas? Escríbelas de nuevo abajo y envía el mensaje nuevo.</p></div>
+      <form id="wf" class="opts">
+        <div><label for="o1">Opción 1</label><input id="o1" maxlength="160"></div>
+        <div><label for="o2">Opción 2</label><input id="o2" maxlength="160"></div>
+        <div><label for="o3">Opción 3</label><input id="o3" maxlength="160"></div>
+        <div><button type="submit">Crear mensaje cifrado</button></div>
+      </form>
+      <div id="out" hidden>
+        <p><b>Listo.</b> Copia este mensaje y envíaselo a Julián por WhatsApp o respondiendo el correo. Va cifrado: ni Julián ni nadie más puede leerlo, solo tu Santa.</p>
+        <textarea id="blob" rows="4" readonly></textarea>
+        <div class="row" style="margin-top:10px"><button id="copy" type="button">Copiar mensaje</button><span id="cmsg" class="msg"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Lo que le gustaría a <span id="toName2"></span></h2>
+      <div id="theirs"></div>
+    </div>
+
+    <p style="margin-top:18px"><button class="ghost" id="out-btn" type="button">Cerrar mi sobre</button></p>
+  </section>
+
+  <section class="card">
+    <h2>Cómo funciona</h2>
+    <div class="steps">
+      <div><b>1. Abre tu sobre</b>Con tu código ves tu personaje y el personaje al que le regalas.</div>
+      <div><b>2. Pide tus 3 regalos</b>Escribe tres opciones y envía el mensaje cifrado a Julián hoy, 18 de diciembre.</div>
+      <div><b>3. Mira las opciones</b>Cuando todos hayan enviado, te llegará un correo. Vuelve aquí y verás las opciones de tu amigo secreto.</div>
+    </div>
+    <p class="hint">El día del intercambio cada uno cuenta quién le salió.</p>
+  </section>
+</main>
+<footer><div class="wrap">Sorteo hecho al azar y cifrado. Nadie, ni el organizador, tiene la lista de quién es quién.</div></footer>
+
+<script>
+{
+const ART={
+ 'Reno':'<path d="M30 30 20 8M24 18 12 16M70 30 80 8M76 18 88 16" stroke="#7a4a22" stroke-width="5" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="56" rx="26" ry="30" fill="#9b6233"/><ellipse cx="26" cy="38" rx="8" ry="5" fill="#9b6233"/><ellipse cx="74" cy="38" rx="8" ry="5" fill="#9b6233"/><circle cx="40" cy="50" r="4" fill="#1a1010"/><circle cx="60" cy="50" r="4" fill="#1a1010"/><ellipse cx="50" cy="72" rx="14" ry="10" fill="#d9a774"/><circle cx="50" cy="66" r="7" fill="#e01f3a"/>',
+ 'Muñeco de nieve':'<circle cx="50" cy="72" r="24" fill="#fff" stroke="#cfd8e3" stroke-width="2"/><circle cx="50" cy="38" r="17" fill="#fff" stroke="#cfd8e3" stroke-width="2"/><rect x="34" y="18" width="32" height="5" fill="#1a1a1a"/><rect x="39" y="4" width="22" height="16" fill="#1a1a1a"/><circle cx="44" cy="35" r="2.5" fill="#1a1a1a"/><circle cx="56" cy="35" r="2.5" fill="#1a1a1a"/><path d="M50 40 64 44 50 44Z" fill="#f07a1a"/><path d="M34 54h32" stroke="#e01f3a" stroke-width="6"/><circle cx="50" cy="66" r="2.5" fill="#1a1a1a"/><circle cx="50" cy="76" r="2.5" fill="#1a1a1a"/>',
+ 'Papá Noel':'<path d="M22 40 50 6 80 34Z" fill="#e01f3a"/><circle cx="82" cy="34" r="6" fill="#fff"/><rect x="20" y="36" width="60" height="10" rx="5" fill="#fff"/><circle cx="50" cy="56" r="18" fill="#f6c9a8"/><path d="M28 58q22 50 44 0q-6 12-22 12t-22-12Z" fill="#fff"/><circle cx="43" cy="53" r="2.5" fill="#1a1010"/><circle cx="57" cy="53" r="2.5" fill="#1a1010"/><circle cx="50" cy="60" r="4" fill="#e8907a"/>',
+ 'Galleta de jengibre':'<path d="M50 8a14 14 0 0 1 9 25l20 8a7 7 0 0 1-4 13l-12-4 6 30a7 7 0 0 1-13 4l-6-18-6 18a7 7 0 0 1-13-4l6-30-12 4a7 7 0 0 1-4-13l20-8a14 14 0 0 1 9-25Z" fill="#b8692e"/><circle cx="45" cy="20" r="2.5" fill="#fff"/><circle cx="55" cy="20" r="2.5" fill="#fff"/><path d="M44 27q6 5 12 0" stroke="#fff" stroke-width="2" fill="none"/><circle cx="50" cy="44" r="3" fill="#e01f3a"/><circle cx="50" cy="55" r="3" fill="#2fa35a"/><path d="M26 46l6 2M74 46l-6 2" stroke="#fff" stroke-width="2"/>',
+ 'Grinch':'<ellipse cx="50" cy="56" rx="26" ry="30" fill="#6fae2b"/><path d="M28 40q10-8 18 2M72 40q-10-8-18 2" stroke="#2f4a12" stroke-width="4" fill="none"/><ellipse cx="40" cy="50" rx="6" ry="4" fill="#ffd400"/><ellipse cx="60" cy="50" rx="6" ry="4" fill="#ffd400"/><circle cx="41" cy="50" r="2" fill="#e01f3a"/><circle cx="61" cy="50" r="2" fill="#e01f3a"/><path d="M34 70q16 10 32-4" stroke="#2f4a12" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 30q20-26 42-4" fill="#6fae2b"/>',
+ 'Duende de Navidad':'<path d="M28 36 60 2 74 36Z" fill="#1f8a4c"/><circle cx="60" cy="4" r="5" fill="#f2b632"/><rect x="26" y="32" width="50" height="8" rx="4" fill="#e01f3a"/><path d="M28 50 12 40 30 60ZM74 50l16-10-18 20Z" fill="#f6c9a8"/><circle cx="51" cy="58" r="20" fill="#f6c9a8"/><circle cx="44" cy="55" r="2.5" fill="#1a1010"/><circle cx="58" cy="55" r="2.5" fill="#1a1010"/><path d="M44 66q7 6 14 0" stroke="#a3132b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="38" cy="63" r="3" fill="#f3a3a3"/><circle cx="64" cy="63" r="3" fill="#f3a3a3"/>',
+ 'Cascanueces':'<rect x="30" y="4" width="40" height="28" rx="4" fill="#1a1a1a"/><rect x="30" y="26" width="40" height="5" fill="#f2b632"/><rect x="32" y="32" width="36" height="34" fill="#f6c9a8"/><circle cx="43" cy="44" r="3" fill="#1a1010"/><circle cx="57" cy="44" r="3" fill="#1a1010"/><path d="M38 54h24" stroke="#5a2a10" stroke-width="5"/><rect x="34" y="62" width="32" height="12" fill="#fff"/><path d="M40 66h20" stroke="#1a1010" stroke-width="2"/><rect x="26" y="74" width="48" height="22" rx="4" fill="#e01f3a"/><path d="M50 74v22" stroke="#f2b632" stroke-width="3"/>'
+};
+const svg=(n,lbl)=>`<svg viewBox="0 0 100 100" role="img" aria-label="${lbl||n}">${ART[n]||''}</svg>`;
+const $=i=>document.getElementById(i);
+$('parade').innerHTML=Object.keys(ART).map(n=>`<figure>${svg(n)}<span>${n}</span></figure>`).join('');
+
+const S=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
+const fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const toB=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
+const norm=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+let data=null,wishes=[],me=null;
+
+const getJSON=p=>fetch(p,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+const ready=Promise.all([getJSON('data.json').then(d=>data=d),getJSON('wishes.json').then(w=>wishes=Array.isArray(w)?w:[]).catch(()=>{})]);
+
+async function tryOpen(code){
+  const base=await S.importKey('raw',te.encode(norm(code)),'PBKDF2',false,['deriveKey']);
+  for(const e of data){
+    const k=await S.deriveKey({name:'PBKDF2',salt:fromB(e.s),iterations:200000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    try{return JSON.parse(td.decode(await S.decrypt({name:'AES-GCM',iv:fromB(e.i)},k,fromB(e.c))))}catch(_){}
+  }
+  return null;
+}
+const aes=b=>S.importKey('raw',fromB(b),'AES-GCM',false,['encrypt','decrypt']);
+async function readWish(key){
+  let found=null;
+  for(const w of wishes){
+    const m=/AS1\.([A-Za-z0-9+/=]+)/.exec(String(w));if(!m)continue;
+    try{const u=fromB(m[1]);const o=JSON.parse(td.decode(await S.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))));if(Array.isArray(o.o))found=o.o}catch(_){}
+  }
+  return found; // el último válido gana
+}
+const list=(el,arr)=>{el.textContent='';for(const t of arr){const li=document.createElement('li');li.textContent=String(t);el.append(li)}};
+
+$('f').addEventListener('submit',async ev=>{
+  ev.preventDefault();
+  const code=$('code').value,msg=$('lmsg'),btn=$('go');
+  if(norm(code).length<8){msg.className='msg err';msg.textContent='El código tiene 8 letras y números, como ABCD-1234.';return}
+  btn.disabled=true;msg.className='msg';msg.textContent='Abriendo tu sobre…';
+  try{
+    await ready;if(!data)throw 0;
+    const p=await tryOpen(code);
+    if(!p){msg.className='msg err';msg.textContent='Ese código no coincide. Revísalo en tu correo.';return}
+    me={p:p.p,s:p.s,k:await aes(p.k),r:await aes(p.r)};
+    msg.textContent='';
+    $('meArt').innerHTML=svg(p.p);$('toArt').innerHTML=svg(p.s);
+    $('meName').textContent=p.p;$('toName').textContent=p.s;$('toName2').textContent=p.s;
+    const mine=await readWish(me.k);$('mineDone').hidden=!mine;if(mine)list($('mineList'),mine);
+    const th=await readWish(me.r),box=$('theirs');box.textContent='';
+    if(th){const ol=document.createElement('ol');ol.className='gifts';list(ol,th);box.append(ol)}
+    else{const p2=document.createElement('p');p2.textContent='Todavía no han llegado sus opciones. Te avisaremos por correo cuando estén aquí.';box.append(p2)}
+    $('login').hidden=true;$('secret').hidden=false;$('code').value='';scrollTo({top:0});
+  }catch(_){msg.className='msg err';msg.textContent='No se pudo cargar el sorteo. Recarga la página e intenta de nuevo.'}
+  finally{btn.disabled=false}
+});
+
+$('wf').addEventListener('submit',async ev=>{
+  ev.preventDefault();if(!me)return;
+  const o=['o1','o2','o3'].map(i=>$(i).value.trim());
+  if(o.some(x=>!x)){$('cmsg').textContent='';alertBox('Escribe las tres opciones.');return}
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=new Uint8Array(await S.encrypt({name:'AES-GCM',iv},me.k,te.encode(JSON.stringify({o}))));
+  const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);
+  $('blob').value='Mis opciones para el amigo secreto: AS1.'+toB(all);
+  $('out').hidden=false;$('cmsg').textContent='';$('out').scrollIntoView({behavior:'smooth',block:'center'});
+});
+function alertBox(t){const o=$('out');o.hidden=true;let m=$('wmsg');if(!m){m=document.createElement('p');m.id='wmsg';m.className='msg err';$('wf').append(m)}m.textContent=t;setTimeout(()=>m.textContent='',4000)}
+
+$('copy').addEventListener('click',async()=>{
+  const t=$('blob');
+  try{await navigator.clipboard.writeText(t.value);$('cmsg').textContent='Copiado.'}
+  catch(_){t.focus();t.select();$('cmsg').textContent='Selecciónalo y cópialo a mano.'}
+});
+$('out-btn').addEventListener('click',()=>{me=null;['o1','o2','o3'].forEach(i=>$(i).value='');$('out').hidden=true;$('secret').hidden=true;$('login').hidden=false;$('meArt').innerHTML=$('toArt').innerHTML='';});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#o1,#o2,#o3').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
