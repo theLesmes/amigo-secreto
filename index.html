@@ -52,6 +52,7 @@ ol.gifts li{padding:6px 0;border-bottom:1px dashed var(--line)}
 .steps div:nth-child(2){border-color:var(--pine)}.steps div:nth-child(3){border-color:var(--gold)}
 .steps b{display:block;font-size:17px}
 .hint{color:var(--soft);font-size:14px}
+.pending{background:light-dark(#fff4d6,#3a2c08);border-left:5px solid var(--gold);padding:12px 14px;border-radius:10px;margin:0}
 [hidden]{display:none!important}
 footer{background:var(--pine);color:#fff;padding:22px 0;font-size:14px}
 @media(max-width:600px){.parade figure span{display:none}.who svg{width:84px}}
@@ -95,18 +96,15 @@ footer{background:var(--pine);color:#fff;padding:22px 0;font-size:14px}
         <div><label for="o1">Opción 1</label><input id="o1" maxlength="160"></div>
         <div><label for="o2">Opción 2</label><input id="o2" maxlength="160"></div>
         <div><label for="o3">Opción 3</label><input id="o3" maxlength="160"></div>
-        <div><button type="submit">Crear mensaje cifrado</button></div>
+        <div class="row"><button id="save" type="submit">Guardar mis opciones</button><span id="smsg" class="msg" aria-live="polite"></span></div>
       </form>
-      <div id="out" hidden>
-        <p><b>Listo.</b> Copia este mensaje y envíaselo a Julián por WhatsApp o respondiendo el correo. Va cifrado: ni Julián ni nadie más puede leerlo, solo tu Santa.</p>
-        <textarea id="blob" rows="4" readonly></textarea>
-        <div class="row" style="margin-top:10px"><button id="copy" type="button">Copiar mensaje</button><span id="cmsg" class="msg"></span></div>
-      </div>
+      <p class="hint">Se guardan cifradas: solo tu Santa podrá leerlas. Ni Julián ni nadie más las ve.</p>
     </div>
 
     <div class="card">
       <h2>Lo que le gustaría a <span id="toName2"></span></h2>
       <div id="theirs"></div>
+      <p><button class="ghost" id="refresh" type="button">Revisar de nuevo</button></p>
     </div>
 
     <p style="margin-top:18px"><button class="ghost" id="out-btn" type="button">Cerrar mi sobre</button></p>
@@ -116,8 +114,8 @@ footer{background:var(--pine);color:#fff;padding:22px 0;font-size:14px}
     <h2>Cómo funciona</h2>
     <div class="steps">
       <div><b>1. Abre tu sobre</b>Con tu código ves tu personaje y el personaje al que le regalas.</div>
-      <div><b>2. Pide tus 3 regalos</b>Escribe tres opciones y envía el mensaje cifrado a Julián hoy, 18 de diciembre.</div>
-      <div><b>3. Mira las opciones</b>Cuando todos hayan enviado, te llegará un correo. Vuelve aquí y verás las opciones de tu amigo secreto.</div>
+      <div><b>2. Pide tus 3 regalos</b>Escribe tres opciones y guárdalas aquí mismo, hoy 18 de diciembre.</div>
+      <div><b>3. Mira las opciones</b>Vuelve con tu código y verás las opciones de tu amigo secreto. Si aún no las ha subido, verás "Pendiente".</div>
     </div>
     <p class="hint">El día del intercambio cada uno cuenta quién le salió.</p>
   </section>
@@ -143,10 +141,18 @@ const S=crypto.subtle,te=new TextEncoder(),td=new TextDecoder();
 const fromB=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const toB=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)};
 const norm=c=>c.toUpperCase().replace(/[^A-Z0-9]/g,'');
+const API='https://script.google.com/macros/s/AKfycbwPYEMp3PRyOodncTe1TOixd3_AJc0mGxnanvIy2qos-oftkrywmJFn6xWmuH58odns/exec'; // URL de la app web de Google Apps Script que guarda los mensajes cifrados
 let data=null,wishes=[],me=null;
 
 const getJSON=p=>fetch(p,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()});
-const ready=Promise.all([getJSON('data.json').then(d=>data=d),getJSON('wishes.json').then(w=>wishes=Array.isArray(w)?w:[]).catch(()=>{})]);
+const ready=getJSON('data.json').then(d=>data=d).catch(()=>{});
+async function loadWishes(){
+  const out=[];
+  try{const w=await getJSON('wishes.json');if(Array.isArray(w))out.push(...w)}catch(_){}
+  if(API){try{const w=await getJSON(API);if(Array.isArray(w))out.push(...w)}catch(_){}}
+  wishes=out;
+}
+const hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,'0')).join('');
 
 async function tryOpen(code){
   const base=await S.importKey('raw',te.encode(norm(code)),'PBKDF2',false,['deriveKey']);
@@ -163,9 +169,17 @@ async function readWish(key){
     const m=/AS1\.([A-Za-z0-9+/=]+)/.exec(String(w));if(!m)continue;
     try{const u=fromB(m[1]);const o=JSON.parse(td.decode(await S.decrypt({name:'AES-GCM',iv:u.slice(0,12)},key,u.slice(12))));if(Array.isArray(o.o))found=o.o}catch(_){}
   }
-  return found; // el último válido gana
+  return found;
 }
 const list=(el,arr)=>{el.textContent='';for(const t of arr){const li=document.createElement('li');li.textContent=String(t);el.append(li)}};
+
+async function showWishes(){
+  await loadWishes();
+  const mine=await readWish(me.k);$('mineDone').hidden=!mine;if(mine)list($('mineList'),mine);
+  const th=await readWish(me.r),box=$('theirs');box.textContent='';
+  if(th){const ol=document.createElement('ol');ol.className='gifts';list(ol,th);box.append(ol)}
+  else{const p2=document.createElement('p');p2.className='pending';p2.innerHTML='<b>Pendiente.</b> Tu amigo secreto todavía no ha subido sus opciones de regalo. Vuelve más tarde con tu código.';box.append(p2)}
+}
 
 $('f').addEventListener('submit',async ev=>{
   ev.preventDefault();
@@ -176,14 +190,11 @@ $('f').addEventListener('submit',async ev=>{
     await ready;if(!data)throw 0;
     const p=await tryOpen(code);
     if(!p){msg.className='msg err';msg.textContent='Ese código no coincide. Revísalo en tu correo.';return}
-    me={p:p.p,s:p.s,k:await aes(p.k),r:await aes(p.r)};
-    msg.textContent='';
+    me={p:p.p,s:p.s,k:await aes(p.k),r:await aes(p.r),w:hex(await S.digest('SHA-256',te.encode('w:'+norm(code))))};
     $('meArt').innerHTML=svg(p.p);$('toArt').innerHTML=svg(p.s);
     $('meName').textContent=p.p;$('toName').textContent=p.s;$('toName2').textContent=p.s;
-    const mine=await readWish(me.k);$('mineDone').hidden=!mine;if(mine)list($('mineList'),mine);
-    const th=await readWish(me.r),box=$('theirs');box.textContent='';
-    if(th){const ol=document.createElement('ol');ol.className='gifts';list(ol,th);box.append(ol)}
-    else{const p2=document.createElement('p');p2.textContent='Todavía no han llegado sus opciones. Te avisaremos por correo cuando estén aquí.';box.append(p2)}
+    await showWishes();
+    msg.textContent='';
     $('login').hidden=true;$('secret').hidden=false;$('code').value='';scrollTo({top:0});
   }catch(_){msg.className='msg err';msg.textContent='No se pudo cargar el sorteo. Recarga la página e intenta de nuevo.'}
   finally{btn.disabled=false}
@@ -191,22 +202,24 @@ $('f').addEventListener('submit',async ev=>{
 
 $('wf').addEventListener('submit',async ev=>{
   ev.preventDefault();if(!me)return;
+  const sm=$('smsg'),btn=$('save');
   const o=['o1','o2','o3'].map(i=>$(i).value.trim());
-  if(o.some(x=>!x)){$('cmsg').textContent='';alertBox('Escribe las tres opciones.');return}
-  const iv=crypto.getRandomValues(new Uint8Array(12));
-  const ct=new Uint8Array(await S.encrypt({name:'AES-GCM',iv},me.k,te.encode(JSON.stringify({o}))));
-  const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);
-  $('blob').value='Mis opciones para el amigo secreto: AS1.'+toB(all);
-  $('out').hidden=false;$('cmsg').textContent='';$('out').scrollIntoView({behavior:'smooth',block:'center'});
+  if(o.some(x=>!x)){sm.className='msg err';sm.textContent='Escribe las tres opciones.';return}
+  btn.disabled=true;sm.className='msg';sm.textContent='Guardando…';
+  try{
+    const iv=crypto.getRandomValues(new Uint8Array(12));
+    const ct=new Uint8Array(await S.encrypt({name:'AES-GCM',iv},me.k,te.encode(JSON.stringify({o}))));
+    const all=new Uint8Array(12+ct.length);all.set(iv);all.set(ct,12);
+    const r=await fetch(API,{method:'POST',body:JSON.stringify({w:me.w,b:'AS1.'+toB(all)})}).then(r=>r.json());
+    if(!r.ok)throw 0;
+    await showWishes();
+    ['o1','o2','o3'].forEach(i=>$(i).value='');
+    sm.textContent='¡Guardadas! Tu Santa ya puede verlas.';
+  }catch(_){sm.className='msg err';sm.textContent='No se pudo guardar. Revisa tu conexión e intenta de nuevo.'}
+  finally{btn.disabled=false}
 });
-function alertBox(t){const o=$('out');o.hidden=true;let m=$('wmsg');if(!m){m=document.createElement('p');m.id='wmsg';m.className='msg err';$('wf').append(m)}m.textContent=t;setTimeout(()=>m.textContent='',4000)}
-
-$('copy').addEventListener('click',async()=>{
-  const t=$('blob');
-  try{await navigator.clipboard.writeText(t.value);$('cmsg').textContent='Copiado.'}
-  catch(_){t.focus();t.select();$('cmsg').textContent='Selecciónalo y cópialo a mano.'}
-});
-$('out-btn').addEventListener('click',()=>{me=null;['o1','o2','o3'].forEach(i=>$(i).value='');$('out').hidden=true;$('secret').hidden=true;$('login').hidden=false;$('meArt').innerHTML=$('toArt').innerHTML='';});
+$('refresh').addEventListener('click',async()=>{const b=$('refresh');b.disabled=true;try{await showWishes()}finally{b.disabled=false}});
+$('out-btn').addEventListener('click',()=>{me=null;['o1','o2','o3'].forEach(i=>$(i).value='');$('smsg').textContent='';$('secret').hidden=true;$('login').hidden=false;$('meArt').innerHTML=$('toArt').innerHTML='';});
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#o1,#o2,#o3').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
